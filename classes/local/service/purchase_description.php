@@ -44,7 +44,13 @@ final class purchase_description {
             return trim(html_to_text(get_string('purchasedescription', 'enrol_fee', $name), 0, false));
         }
 
-        // Moodle's payment-provider interface has no trusted description callback.
+        // Moodle's payment-provider interface has no description callback: ask the component through a hook.
+        $hook = new \paygw_stripe\hook\purchase_description($component, $paymentarea, $itemid);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        if ($hook->get_description() !== null) {
+            return $hook->get_description();
+        }
+
         return get_string('purchasereference', 'paygw_stripe', (object)[
             'component' => $component,
             'paymentarea' => $paymentarea,

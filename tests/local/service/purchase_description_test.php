@@ -58,6 +58,35 @@ final class purchase_description_test extends stripe_testcase {
     }
 
     /**
+     * A component can name its purchase through the purchase_description hook.
+     */
+    public function test_hook_names_the_purchase(): void {
+        $this->redirectHook(
+            \paygw_stripe\hook\purchase_description::class,
+            function (\paygw_stripe\hook\purchase_description $hook): void {
+                if ($hook->component === 'mod_example' && $hook->itemid === 42) {
+                    $hook->set_description('  <b>Yoga course</b> &amp; mat ');
+                }
+            }
+        );
+        $this->assertSame('Yoga course & mat', purchase_description::get('mod_example', 'access', 42));
+        // Nobody answers for another item: the reference stays.
+        $this->assertSame('Purchase mod_example / access / 43', purchase_description::get('mod_example', 'access', 43));
+    }
+
+    /**
+     * An empty answer of a callback is ignored.
+     */
+    public function test_hook_ignores_empty_description(): void {
+        $hook = new \paygw_stripe\hook\purchase_description('mod_example', 'access', 42);
+        $this->assertNull($hook->get_description());
+        $hook->set_description(' <p> </p> ');
+        $this->assertNull($hook->get_description());
+        $hook->set_description('Ticket');
+        $this->assertSame('Ticket', $hook->get_description());
+    }
+
+    /**
      * Invalid fee targets do not silently fall back to caller text.
      */
     public function test_missing_fee_instance_is_rejected(): void {
